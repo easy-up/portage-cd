@@ -237,7 +237,7 @@ Note: Replace `local-273d424` with the actual tag shown when you built the image
 
 #### Option 3: Build the Go Binary Directly
 
-Build and run the Go binary directly (requires Go and [just](https://github.com/casey/just?tab=readme-ov-file#installation)):
+Build and run the Go binary directly (requires Go 1.26 or newer and [just](https://github.com/casey/just?tab=readme-ov-file#installation)):
 
 ```bash
 just build

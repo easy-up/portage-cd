@@ -9,6 +9,9 @@ Version header format: `## [x.x.x] - yyyy-mm-dd`
 
 ## [UNRELEASED]
 
+* Bumped golang.org/x/net to v0.60.0 and golang.org/x/crypto to v0.58.0; the module now requires Go 1.26
+* Accepted two new critical CVEs in bundled Docker CLI, Buildx, Grype and Syft binaries in `.gatecheck.yml` (Windows-only stdlib issue; HTTP/2 server bug, tools are clients only) to unblock the image self-scan, pending tool upgrades
+
 * Updated gatecheck to belay_main 074abbf (config fetch, published image fields, negligible/unknown limits, --redact-cve-ids)
 
 * Added `redactCveIds` (`PORTAGE_REDACT_CVE_IDS`) to run gatecheck with `--redact-cve-ids`, keeping vulnerability IDs out of CI logs while verbose logging stays on
