@@ -249,6 +249,27 @@ docker run --rm --entrypoint sh ghcr.io/easy-up/portage-action:belay-main-latest
   -c 'portage version; portage config generate-table | grep -i buildgroupid'
 ```
 
+### When the Image Self-Scan Fails
+
+`delivery.yaml` scans each image it builds with the repository's own `.gatecheck.yml` before
+publishing. A critical finding fails the build, and nothing is published: `belay-main-latest` stays
+on the previous image. Because Grype's vulnerability database updates daily, this can start
+happening with no code change at all, when a new CVE is published against a bundled tool.
+
+To find and clear the findings:
+
+1. Download the run's `build-artifacts-*` artifact and list the blocking matches from
+   `grype-vulnerability-report-full.json` (ID, package, version, binary path, fix version).
+2. If the finding is in **Portage's own binary** (`/usr/local/bin/portage`), fix it: bump the module
+   in `go.mod` (`go get <module>@<fix version> && go mod tidy`) and run the tests.
+3. If it is in a **bundled tool** (Docker CLI, Buildx, Grype, Syft, Gitleaks, ORAS, ...), upgrade
+   the tool when a fixed release exists. Otherwise assess whether it applies to how the image uses
+   the tool, and if not, add it to `cveRiskAcceptance` in `.gatecheck.yml` with a comment giving
+   the reason and the fix version, so it can be removed after the tool is upgraded.
+4. Confirm locally before pushing:
+   `gatecheck validate --config .gatecheck.yml grype-vulnerability-report-full.json`
+5. Push, then rerun the portage-cd-actions delivery workflow (see above).
+
 ### Branch Strategy
 
 This repository follows a dual-branch strategy to support different use cases:
