@@ -155,6 +155,53 @@ func TestDeploy_PolicyFetchFailureFailsInBothModes(t *testing.T) {
 	}
 }
 
+func TestDeploy_PolicyFetchFailureNamesCredential(t *testing.T) {
+	const hint = "check that the credential in this variable is valid and has not expired"
+	cases := []struct {
+		name    string
+		authVar string
+		wantErr string
+		wantLog string
+	}{
+		{name: "credential", authVar: "POLICY_TOKEN", wantErr: "(credential from environment variable POLICY_TOKEN)", wantLog: "auth_var_name=POLICY_TOKEN"},
+		{name: "no-credential", wantErr: "(no credential configured)", wantLog: `auth_var_name="none configured"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logBuf := new(bytes.Buffer)
+			previous := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(logBuf, nil)))
+			defer slog.SetDefault(previous)
+
+			h := newDeployHarness(t)
+			h.config.Deploy.PolicyURL = "https://policy.example.com/Policy/acme/api/gatecheck?sig=querysecret"
+			h.config.Deploy.PolicyAuthVar = tc.authVar
+			t.Setenv("PORTAGE_DEPLOY_WEBHOOK_AUTH_HEADER", "")
+			t.Setenv("POLICY_TOKEN", "policy-token-value-xyz")
+			t.Setenv("STUB_FETCH_EXIT", "255")
+
+			err := h.run(t)
+			if err == nil || !strings.Contains(err.Error(), "nothing was deployed") || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("want error naming the credential source %q, got %v", tc.wantErr, err)
+			}
+			logs := logBuf.String()
+			for _, want := range []string{"nothing was deployed and deploy webhooks will not be invoked", "policy_url=https://policy.example.com/Policy/acme/api/gatecheck ", tc.wantLog} {
+				if !strings.Contains(logs, want) {
+					t.Fatalf("want log containing %q:\n%s", want, logs)
+				}
+			}
+			if got := strings.Contains(logs, hint); got != (tc.authVar != "") {
+				t.Fatalf("want hint only when a credential is configured, hint present: %v\n%s", got, logs)
+			}
+			for _, secret := range []string{"policy-token-value-xyz", "querysecret"} {
+				if strings.Contains(logs+err.Error(), secret) {
+					t.Fatalf("leaked %q:\n%s\n%v", secret, logs, err)
+				}
+			}
+		})
+	}
+}
+
 func TestDeploy_PolicyAuthVarResolution(t *testing.T) {
 	cases := []struct {
 		name          string

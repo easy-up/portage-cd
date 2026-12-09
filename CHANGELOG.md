@@ -9,6 +9,8 @@ Version header format: `## [x.x.x] - yyyy-mm-dd`
 
 ## [UNRELEASED]
 
+* A failed `deploy.policyUrl` download now logs which environment variable supplied the credential (name only) and states that nothing was deployed
+
 * Bumped golang.org/x/net to v0.60.0 and golang.org/x/crypto to v0.58.0; the module now requires Go 1.26
 * Accepted two new critical CVEs in bundled Docker CLI, Buildx, Grype and Syft binaries in `.gatecheck.yml` (Windows-only stdlib issue; HTTP/2 server bug, tools are clients only) to unblock the image self-scan, pending tool upgrades
 

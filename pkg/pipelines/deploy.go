@@ -381,8 +381,17 @@ func (p *Deploy) fetchPolicy(gatecheckConfigPath string) error {
 		shell.WithDisplayCommand("gatecheck config fetch --url "+safeURL+" -o "+gatecheckConfigPath),
 	)
 	if err != nil {
-		slog.Error("failed to fetch gatecheck policy, deploy webhooks will not be invoked", "policy_url", safeURL)
-		return fmt.Errorf("deploy pipeline failed: could not fetch gatecheck policy from %s: %w", safeURL, err)
+		// The fetch runs before validation and the deploy webhooks, so nothing has been deployed yet
+		attrs := []any{"policy_url", safeURL, "auth_var_name", "none configured"}
+		credential := "no credential configured"
+		if authVar != "" {
+			attrs = []any{"policy_url", safeURL, "auth_var_name", authVar,
+				"hint", "check that the credential in this variable is valid and has not expired"}
+			credential = "credential from environment variable " + authVar
+		}
+		slog.Error("failed to fetch gatecheck policy; nothing was deployed and deploy webhooks will not be invoked", attrs...)
+		return fmt.Errorf("deploy pipeline failed: nothing was deployed, could not fetch gatecheck policy from %s (%s): %w",
+			safeURL, credential, err)
 	}
 	return nil
 }

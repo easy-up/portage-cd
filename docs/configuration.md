@@ -153,6 +153,8 @@ When set, the gatecheck config is downloaded with `gatecheck config fetch` and u
 
 There is **no fallback**: if the policy cannot be downloaded or is not a valid gatecheck config, the deploy step fails in both modes and no webhook is sent. A pipeline never silently validates against a different risk posture than the one it was configured for.
 
+When the download fails, nothing has been deployed. The log names the environment variable the credential came from (`auth_var_name`, never its value), and gatecheck's own `config fetch: ... returned status <code>[: <server reason>]` line appears just above it. A `401` or `403` usually means the credential in that variable is wrong or expired.
+
 Let CI build the URL from its own variables, for example in GitLab:
 
 ```yaml
